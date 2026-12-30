@@ -38,6 +38,8 @@
     width: 100%;
     height: 100%;
     overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: #f4f7f5;
     background: var(--felt-edge);
@@ -48,7 +50,6 @@
     min-height: 100vh;
     background-color: var(--felt-mid);
     background-image:
-      /* Subtle woven felt speckle noise */
       radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 0),
       radial-gradient(rgba(0, 0, 0, 0.06) 1px, transparent 0),
       repeating-linear-gradient(
@@ -65,7 +66,6 @@
         transparent 2px,
         transparent 4px
       ),
-      /* Classic table lighting radial vignette */
       radial-gradient(ellipse 78% 70% at 50% 38%, var(--felt-center) 0%, var(--felt-mid) 58%, var(--felt-edge) 100%);
     background-size:
       11px 11px,
@@ -151,6 +151,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    touch-action: manipulation;
   }
 
   .btn:hover:not(:disabled), .select-wrap select:hover {
@@ -176,6 +177,17 @@
   .btn-primary:hover:not(:disabled) {
     background: linear-gradient(180deg, #f1cf65, #d6a430);
     border-color: #fce594;
+  }
+
+  .btn-danger {
+    background: rgba(200, 30, 39, 0.28);
+    border-color: rgba(244, 114, 114, 0.45);
+    color: #ffd7d7;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(200, 30, 39, 0.46);
+    border-color: rgba(244, 114, 114, 0.8);
   }
 
   .btn-auto {
@@ -259,13 +271,13 @@
     text-align: right;
   }
 
-  /* Board Area */
+  /* Board Area — shifted down by a quarter of a card's height from top menu bar */
   .board-wrap {
     flex: 1;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding: 18px 12px 28px;
+    padding: calc(18px + var(--card-h) * 0.25) 12px 28px;
     overflow: visible;
   }
 
@@ -276,6 +288,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--row-gap);
+    touch-action: none;
+    -webkit-touch-callout: none;
   }
 
   .top-row {
@@ -299,6 +313,7 @@
     width: var(--card-w);
     height: var(--card-h);
     border-radius: var(--card-radius);
+    touch-action: none;
   }
 
   .pile-tableau {
@@ -359,7 +374,6 @@
   }
 
   .pile-waste {
-    /* Waste can fan slightly to the right in Draw 3 */
     z-index: 2;
   }
 
@@ -392,6 +406,8 @@
     border: 1px solid rgba(0, 0, 0, 0.18);
     cursor: pointer;
     touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
     will-change: transform;
     transition: box-shadow 0.15s ease, filter 0.12s ease;
     overflow: hidden;
@@ -457,7 +473,8 @@
     filter: brightness(1.02);
   }
 
-  .card.dragging-source {
+  .card.dragging-source,
+  .card.flying-pending {
     opacity: 0;
     pointer-events: none;
   }
@@ -576,7 +593,6 @@
     transform: translate(-50%, -50%) rotate(180deg);
   }
 
-  /* Subtle deal / flip / shake animations */
   @keyframes invalidShake {
     0%, 100% { transform: translateX(0); }
     25% { transform: translateX(-5px); }
@@ -596,6 +612,52 @@
     animation: flipReveal 0.18s ease-out;
   }
 
+  /* 3D Deal-from-Stock Flying Animation Layer */
+  #anim-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1850;
+    perspective: 950px;
+    overflow: hidden;
+  }
+
+  .flying-card-wrap {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--card-w);
+    height: var(--card-h);
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .flying-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .flying-card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .flying-card-face .card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38), 0 3px 8px rgba(0, 0, 0, 0.24);
+  }
+
+  .flying-card-front {
+    transform: rotateY(180deg);
+  }
+
   /* Floating Drag Layer */
   #drag-layer {
     position: fixed;
@@ -611,7 +673,7 @@
     cursor: grabbing;
   }
 
-  /* Victory Canvas & Modal */
+  /* Victory Canvas & Modals */
   #victory-canvas {
     position: fixed;
     inset: 0;
@@ -626,7 +688,7 @@
     display: block;
   }
 
-  .victory-overlay {
+  .modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 2600;
@@ -634,34 +696,36 @@
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(6, 22, 13, 0.42);
-    backdrop-filter: blur(2px);
+    background: rgba(6, 22, 13, 0.52);
+    backdrop-filter: blur(3px);
   }
 
-  .victory-overlay.active {
+  .modal-overlay.active {
     display: flex;
   }
 
-  .victory-card {
+  .modal-card {
     background: linear-gradient(165deg, #174c2e 0%, #0d2f1c 100%);
     border: 2px solid rgba(240, 201, 84, 0.72);
     border-radius: 16px;
-    padding: 28px 32px;
+    padding: 24px 28px;
     text-align: center;
-    max-width: 360px;
+    max-width: 440px;
     width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   }
 
-  .victory-card h2 {
+  .modal-card h2 {
     margin: 0 0 8px;
-    font-size: 28px;
+    font-size: 26px;
     color: var(--gold);
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
   }
 
-  .victory-card p {
-    margin: 0 0 18px;
+  .modal-card p {
+    margin: 0 0 16px;
     color: rgba(255, 255, 255, 0.85);
     font-size: 14px;
   }
@@ -670,7 +734,14 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 10px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
+  }
+
+  .stats-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
   }
 
   .victory-stat {
@@ -681,23 +752,85 @@
   }
 
   .victory-stat .v-label {
-    font-size: 11px;
+    font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.4px;
     color: rgba(255, 255, 255, 0.62);
   }
 
   .victory-stat .v-val {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     color: #fff6d1;
     margin-top: 3px;
+    font-variant-numeric: tabular-nums;
   }
 
-  .victory-actions {
+  .stats-section-title {
+    text-align: left;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: rgba(240, 201, 84, 0.9);
+    margin: 14px 0 6px;
+    font-weight: 700;
+  }
+
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .stats-table th, .stats-table td {
+    padding: 7px 8px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .stats-table th:first-child, .stats-table td:first-child {
+    text-align: left;
+  }
+
+  .stats-table th {
+    color: rgba(255, 255, 255, 0.62);
+    font-weight: 600;
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.16);
+  }
+
+  .stats-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .stats-empty {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.55);
+    padding: 10px 0;
+  }
+
+  .best-badge {
+    display: inline-block;
+    background: rgba(240, 201, 84, 0.2);
+    border: 1px solid rgba(240, 201, 84, 0.65);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+
+  .modal-actions {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
     justify-content: center;
+    margin-top: 18px;
   }
 
   /* Subtle Footer Hint */
@@ -725,10 +858,13 @@
       font-size: 12px;
     }
     .board-wrap {
-      padding: 12px 6px 20px;
+      padding: calc(12px + var(--card-h) * 0.25) 6px 20px;
     }
     .hint-bar {
       font-size: 11px;
+    }
+    .stats-grid-4 {
+      grid-template-columns: repeat(2, 1fr);
     }
   }
 </style>
@@ -765,6 +901,17 @@
 
     <button id="new-game-btn" class="btn btn-primary" type="button" title="Deal a new game">
       New Game
+    </button>
+
+    <button id="stats-btn" class="btn btn-icon" type="button" aria-label="View Saved Scores" title="Scores &amp; Stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+      </svg>
     </button>
 
     <button id="mute-btn" class="btn btn-icon" type="button" aria-label="Toggle Sound" title="Mute / Unmute Sound">
@@ -840,13 +987,16 @@
   Drag &amp; drop cards, click to select &amp; move, or double-click a card to send it to its foundation. Largest column starts on the left (7→1).
 </div>
 
+<div id="anim-layer"></div>
 <div id="drag-layer"></div>
 <canvas id="victory-canvas"></canvas>
 
-<div class="victory-overlay" id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
-  <div class="victory-card">
+<!-- Victory Modal -->
+<div class="modal-overlay" id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+  <div class="modal-card">
     <h2 id="victory-title">You Won!</h2>
     <p>All four suit foundations are complete.</p>
+    <div id="vic-record-badge" class="best-badge" hidden>New Personal Best!</div>
     <div class="victory-stats">
       <div class="victory-stat">
         <div class="v-label">Moves</div>
@@ -861,9 +1011,61 @@
         <div class="v-val" id="vic-diff">Medium</div>
       </div>
     </div>
-    <div class="victory-actions">
+    <div class="modal-actions">
+      <button class="btn" id="vic-stats-btn" type="button">View Scores</button>
       <button class="btn" id="vic-close-btn" type="button">Admire Table</button>
       <button class="btn btn-primary" id="vic-new-btn" type="button">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Saved Scores / Stats Modal -->
+<div class="modal-overlay" id="stats-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+  <div class="modal-card">
+    <h2 id="stats-title">Saved Scores</h2>
+    <p>Stored locally in this browser with optional JSON backup.</p>
+
+    <div class="stats-grid-4">
+      <div class="victory-stat">
+        <div class="v-label">Played</div>
+        <div class="v-val" id="st-played">0</div>
+      </div>
+      <div class="victory-stat">
+        <div class="v-label">Wins</div>
+        <div class="v-val" id="st-wins">0</div>
+      </div>
+      <div class="victory-stat">
+        <div class="v-label">Win Rate</div>
+        <div class="v-val" id="st-rate">0%</div>
+      </div>
+      <div class="victory-stat">
+        <div class="v-label">Best Streak</div>
+        <div class="v-val" id="st-streak">0</div>
+      </div>
+    </div>
+
+    <div class="stats-section-title">Best by Difficulty</div>
+    <table class="stats-table" aria-label="Best scores by difficulty">
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th>Wins</th>
+          <th>Best Time</th>
+          <th>Fewest Moves</th>
+        </tr>
+      </thead>
+      <tbody id="st-diff-body"></tbody>
+    </table>
+
+    <div class="stats-section-title">Recent Wins</div>
+    <div id="st-recent-wrap"></div>
+
+    <div class="modal-actions">
+      <button class="btn" id="st-export-btn" type="button">Export JSON</button>
+      <button class="btn" id="st-import-btn" type="button">Import JSON</button>
+      <input type="file" id="st-import-file" accept="application/json,.json" hidden />
+      <button class="btn btn-danger" id="st-reset-btn" type="button">Reset</button>
+      <button class="btn btn-primary" id="st-close-btn" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -879,6 +1081,7 @@
   const SUIT_SYMBOL = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' };
   const SUIT_COLOR = { spades: 'black', hearts: 'red', diamonds: 'red', clubs: 'black' };
   const RANK_LABEL = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const DIFF_KEYS = ['very-easy', 'easy', 'medium', 'hard'];
   const DIFF_LABELS = {
     'very-easy': 'Very Easy',
     'easy': 'Easy',
@@ -886,7 +1089,6 @@
     'hard': 'Hard'
   };
 
-  /* Pip positions (percentage x, y, rotated?) for classic 2-10 cards */
   const PIP_LAYOUTS = {
     2:  [[50, 18, 0], [50, 82, 1]],
     3:  [[50, 16, 0], [50, 50, 0], [50, 84, 1]],
@@ -899,8 +1101,129 @@
     10: [[26, 14, 0], [74, 14, 0], [50, 27, 0], [26, 38, 0], [74, 38, 0], [26, 62, 1], [74, 62, 1], [50, 73, 1], [26, 86, 1], [74, 86, 1]]
   };
 
-  /* Reversed column sizes: column 0 (leftmost) has 7 cards, column 6 (rightmost) has 1 */
+  /* Column 0 (leftmost) has 7 cards, column 6 (rightmost) has 1 */
   const COLUMN_SIZES = [7, 6, 5, 4, 3, 2, 1];
+  const STATS_STORAGE_KEY = 'klondike_solitaire_stats_v1';
+
+  /* Safe localStorage wrappers */
+  function safeGetItem(key) {
+    try { return window.localStorage.getItem(key); } catch { return null; }
+  }
+  function safeSetItem(key, val) {
+    try { window.localStorage.setItem(key, val); } catch { /* ignore */ }
+  }
+
+  /* =========================================================
+     Score / Stats Persistence (localStorage + JSON Export/Import)
+     ========================================================= */
+  function createEmptyStats() {
+    const byDiff = {};
+    for (const k of DIFF_KEYS) {
+      byDiff[k] = { played: 0, wins: 0, bestTime: null, bestMoves: null };
+    }
+    return {
+      played: 0,
+      wins: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      byDiff,
+      recentWins: []
+    };
+  }
+
+  function normalizeStats(raw) {
+    const base = createEmptyStats();
+    if (!raw || typeof raw !== 'object') return base;
+    base.played = Number.isFinite(raw.played) ? Math.max(0, raw.played) : 0;
+    base.wins = Number.isFinite(raw.wins) ? Math.max(0, raw.wins) : 0;
+    base.currentStreak = Number.isFinite(raw.currentStreak) ? Math.max(0, raw.currentStreak) : 0;
+    base.bestStreak = Number.isFinite(raw.bestStreak) ? Math.max(0, raw.bestStreak) : 0;
+    for (const k of DIFF_KEYS) {
+      const src = raw.byDiff && raw.byDiff[k];
+      if (src && typeof src === 'object') {
+        base.byDiff[k] = {
+          played: Number.isFinite(src.played) ? Math.max(0, src.played) : 0,
+          wins: Number.isFinite(src.wins) ? Math.max(0, src.wins) : 0,
+          bestTime: Number.isFinite(src.bestTime) && src.bestTime >= 0 ? src.bestTime : null,
+          bestMoves: Number.isFinite(src.bestMoves) && src.bestMoves >= 0 ? src.bestMoves : null
+        };
+      }
+    }
+    if (Array.isArray(raw.recentWins)) {
+      base.recentWins = raw.recentWins.slice(0, 15).filter(w => w && typeof w === 'object');
+    }
+    return base;
+  }
+
+  function loadStats() {
+    try {
+      const str = safeGetItem(STATS_STORAGE_KEY);
+      if (!str) return createEmptyStats();
+      return normalizeStats(JSON.parse(str));
+    } catch {
+      return createEmptyStats();
+    }
+  }
+
+  function saveStats() {
+    safeSetItem(STATS_STORAGE_KEY, JSON.stringify(stats));
+  }
+
+  let stats = loadStats();
+  let currentGameCounted = false;
+
+  function recordGameStarted() {
+    if (currentGameCounted) return;
+    currentGameCounted = true;
+    stats.played++;
+    if (stats.byDiff[state.difficulty]) {
+      stats.byDiff[state.difficulty].played++;
+    }
+    saveStats();
+  }
+
+  function recordGameAbandonIfStarted() {
+    if (currentGameCounted && !state.won) {
+      stats.currentStreak = 0;
+      saveStats();
+    }
+  }
+
+  function recordGameWin() {
+    if (!currentGameCounted) {
+      recordGameStarted();
+    }
+    stats.wins++;
+    stats.currentStreak++;
+    if (stats.currentStreak > stats.bestStreak) {
+      stats.bestStreak = stats.currentStreak;
+    }
+
+    const d = stats.byDiff[state.difficulty];
+    let isBest = false;
+    if (d) {
+      d.wins++;
+      if (d.bestTime === null || state.elapsed < d.bestTime) {
+        d.bestTime = state.elapsed;
+        isBest = true;
+      }
+      if (d.bestMoves === null || state.moves < d.bestMoves) {
+        d.bestMoves = state.moves;
+        isBest = true;
+      }
+    }
+
+    stats.recentWins.unshift({
+      date: new Date().toLocaleDateString(),
+      difficulty: state.difficulty,
+      drawMode: state.drawMode,
+      moves: state.moves,
+      time: state.elapsed
+    });
+    if (stats.recentWins.length > 15) stats.recentWins.length = 15;
+    saveStats();
+    return isBest;
+  }
 
   /* =========================================================
      DOM References
@@ -910,20 +1233,37 @@
   const elUndoBtn = document.getElementById('undo-btn');
   const elAutoBtn = document.getElementById('auto-btn');
   const elNewGameBtn = document.getElementById('new-game-btn');
+  const elStatsBtn = document.getElementById('stats-btn');
   const elMuteBtn = document.getElementById('mute-btn');
   const elDownloadBtn = document.getElementById('download-btn');
   const elMovesVal = document.getElementById('moves-val');
   const elTimerVal = document.getElementById('timer-val');
   const elStock = document.getElementById('stock');
   const elWaste = document.getElementById('waste');
+  const elAnimLayer = document.getElementById('anim-layer');
   const elDragLayer = document.getElementById('drag-layer');
   const elVictoryCanvas = document.getElementById('victory-canvas');
   const elVictoryOverlay = document.getElementById('victory-overlay');
   const elVicMoves = document.getElementById('vic-moves');
   const elVicTime = document.getElementById('vic-time');
   const elVicDiff = document.getElementById('vic-diff');
+  const elVicBadge = document.getElementById('vic-record-badge');
+  const elVicStats = document.getElementById('vic-stats-btn');
   const elVicClose = document.getElementById('vic-close-btn');
   const elVicNew = document.getElementById('vic-new-btn');
+
+  const elStatsOverlay = document.getElementById('stats-overlay');
+  const elStPlayed = document.getElementById('st-played');
+  const elStWins = document.getElementById('st-wins');
+  const elStRate = document.getElementById('st-rate');
+  const elStStreak = document.getElementById('st-streak');
+  const elStDiffBody = document.getElementById('st-diff-body');
+  const elStRecentWrap = document.getElementById('st-recent-wrap');
+  const elStExport = document.getElementById('st-export-btn');
+  const elStImport = document.getElementById('st-import-btn');
+  const elStImportFile = document.getElementById('st-import-file');
+  const elStReset = document.getElementById('st-reset-btn');
+  const elStClose = document.getElementById('st-close-btn');
 
   const elFoundations = [0, 1, 2, 3].map(i => document.getElementById(`foundation-${i}`));
   const elTableau = [0, 1, 2, 3, 4, 5, 6].map(i => document.getElementById(`tableau-${i}`));
@@ -934,7 +1274,7 @@
   class SoundFX {
     constructor() {
       this.ctx = null;
-      this.muted = localStorage.getItem('klondike_muted') === '1';
+      this.muted = safeGetItem('klondike_muted') === '1';
       this.noiseBuffer = null;
     }
 
@@ -961,7 +1301,7 @@
 
     toggleMute() {
       this.muted = !this.muted;
-      localStorage.setItem('klondike_muted', this.muted ? '1' : '0');
+      safeSetItem('klondike_muted', this.muted ? '1' : '0');
       if (!this.muted) this.playFlip();
       return this.muted;
     }
@@ -994,7 +1334,6 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Soft felt thud
       const osc = ctx.createOscillator();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(210, now);
@@ -1008,7 +1347,6 @@
       osc.start(now);
       osc.stop(now + 0.08);
 
-      // Tiny paper snap layered on top
       if (this.noiseBuffer) {
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
@@ -1028,7 +1366,6 @@
       const ctx = this.ensureContext();
       if (!ctx) return;
       const now = ctx.currentTime;
-      // Pentatonic-feeling upward pitch scale across Ace..King
       const baseFreqs = [330, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.5, 1567.98];
       const freq = baseFreqs[Math.min(12, Math.max(0, rank - 1))];
 
@@ -1140,7 +1477,7 @@
     waste: [],
     foundations: [[], [], [], []],
     tableau: [[], [], [], [], [], [], []],
-    drawMode: 1, // 1 or 3
+    drawMode: 1,
     difficulty: 'medium',
     moves: 0,
     elapsed: 0,
@@ -1150,14 +1487,15 @@
 
   let history = [];
   let timerId = null;
-  let selection = null; // { pile: 'waste'|'foundation'|'tableau', index: number, cardIndex: number }
+  let selection = null;
   let dragCtx = null;
   let autoCompleting = false;
   let victoryRAF = null;
   let lastFlippedCardId = null;
   let lastClickInfo = { cardId: null, time: 0 };
+  let activeDealTimers = [];
+  let pendingFlyCardIds = new Set();
 
-  /* Layout metrics synced with CSS vars */
   let layout = {
     cardW: 100,
     cardH: 140,
@@ -1191,6 +1529,113 @@
     root.setProperty('--fd-step', `${fdStep}px`);
     root.setProperty('--fu-step', `${fuStep}px`);
     root.setProperty('--waste-fan', `${wasteFan}px`);
+  }
+
+  /* =========================================================
+     Deal-from-Stock 3D Fly & Flip Animation
+     ========================================================= */
+  function clearDealAnimations() {
+    while (activeDealTimers.length > 0) {
+      clearTimeout(activeDealTimers.pop());
+    }
+    elAnimLayer.innerHTML = '';
+    if (pendingFlyCardIds.size > 0) {
+      pendingFlyCardIds.clear();
+      document.querySelectorAll('.card.flying-pending').forEach(el => el.classList.remove('flying-pending'));
+    }
+  }
+
+  function animateDealtCards(dealtCards) {
+    if (!dealtCards || dealtCards.length === 0) return;
+
+    const stockRect = elStock.getBoundingClientRect();
+    const wasteRect = elWaste.getBoundingClientRect();
+    const startX = stockRect.left;
+    const startY = stockRect.top;
+
+    const showCount = state.drawMode === 3 ? Math.min(3, state.waste.length) : 1;
+    const visibleStartIdx = state.waste.length - showCount;
+
+    dealtCards.forEach((card, idx) => {
+      const wasteIdx = state.waste.findIndex(c => c.id === card.id);
+      const fanPos = Math.max(0, wasteIdx - visibleStartIdx);
+      const endX = wasteRect.left + fanPos * layout.wasteFan;
+      const endY = wasteRect.top;
+
+      const delay = idx * 75;
+      const duration = 290;
+
+      // Build 3D double-sided flying card
+      const wrap = document.createElement('div');
+      wrap.className = 'flying-card-wrap';
+      wrap.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(1)`;
+      wrap.style.zIndex = String(10 + idx);
+      wrap.style.visibility = 'hidden';
+
+      const inner = document.createElement('div');
+      inner.className = 'flying-card-inner';
+      inner.style.transform = 'rotateY(0deg)';
+
+      const backWrap = document.createElement('div');
+      backWrap.className = 'flying-card-face';
+      backWrap.appendChild(createCardElement({ ...card, faceUp: false }, { pile: 'anim', index: 0, cardIndex: 0 }));
+
+      const frontWrap = document.createElement('div');
+      frontWrap.className = 'flying-card-face flying-card-front';
+      frontWrap.appendChild(createCardElement({ ...card, faceUp: true }, { pile: 'anim', index: 0, cardIndex: 0 }));
+
+      inner.appendChild(backWrap);
+      inner.appendChild(frontWrap);
+      wrap.appendChild(inner);
+      elAnimLayer.appendChild(wrap);
+
+      const startTimer = setTimeout(() => {
+        if (!wrap.parentNode) return;
+        wrap.style.visibility = 'visible';
+
+        // Slightly staggered crisp flip sound for Draw 3
+        if (idx > 0) sfx.playFlip(1.0 + idx * 0.09);
+
+        const midX = (startX + endX) / 2;
+        const liftY = Math.min(startY, endY) - Math.max(18, layout.cardH * 0.16);
+
+        // Animate arc flight across the felt
+        const moveAnim = wrap.animate(
+          [
+            { transform: `translate3d(${startX}px, ${startY}px, 0) rotate(-3deg) scale(1)` },
+            { transform: `translate3d(${midX}px, ${liftY}px, 0) rotate(2deg) scale(1.08)`, offset: 0.45 },
+            { transform: `translate3d(${endX}px, ${endY}px, 0) rotate(0deg) scale(1)` }
+          ],
+          {
+            duration,
+            easing: 'cubic-bezier(0.22, 0.78, 0.28, 1)',
+            fill: 'forwards'
+          }
+        );
+
+        // Animate 3D flip mid-flight from back (0deg) to face (180deg)
+        inner.animate(
+          [
+            { transform: 'rotateY(0deg)' },
+            { transform: 'rotateY(180deg)' }
+          ],
+          {
+            duration: Math.round(duration * 0.88),
+            easing: 'cubic-bezier(0.28, 0.62, 0.35, 1)',
+            fill: 'forwards'
+          }
+        );
+
+        moveAnim.onfinish = () => {
+          pendingFlyCardIds.delete(card.id);
+          const realEl = elWaste.querySelector(`.card[data-card-id="${card.id}"]`);
+          if (realEl) realEl.classList.remove('flying-pending');
+          wrap.remove();
+        };
+      }, delay);
+
+      activeDealTimers.push(startTimer);
+    });
   }
 
   /* =========================================================
@@ -1241,7 +1686,6 @@
     let score = 0;
     const tips = tableau.map(col => col[col.length - 1]);
 
-    // Reward Aces and 2s immediately on top or shallow in smaller columns
     for (let col = 0; col < 7; col++) {
       const pile = tableau[col];
       const depth = pile.length - 1;
@@ -1255,14 +1699,12 @@
         } else if (c.rank === 3 && fromTop === 0) {
           score += 8;
         }
-        // Slightly penalize Kings buried very deep in large columns
         if (c.rank === 13 && fromTop > 2) {
           score -= fromTop * 2.2;
         }
       }
     }
 
-    // Immediate alternating descending moves among visible tips
     let immediateMoves = 0;
     for (let i = 0; i < 7; i++) {
       for (let j = 0; j < 7; j++) {
@@ -1274,7 +1716,6 @@
     }
     score += immediateMoves * 16;
 
-    // Duplicate ranks among tips are less flexible
     const rankCounts = {};
     for (const t of tips) {
       rankCounts[t.rank] = (rankCounts[t.rank] || 0) + 1;
@@ -1284,10 +1725,9 @@
       if (rankCounts[r] >= 3) score -= 12;
     }
 
-    // Reward Aces/2s accessible near the top of the stock (end of array)
     const stockLen = stock.length;
     for (let i = 0; i < stockLen; i++) {
-      const drawIndex = stockLen - 1 - i; // 0 = first drawn card
+      const drawIndex = stockLen - 1 - i;
       const c = stock[i];
       if (c.rank === 1 && drawIndex < 10) score += 26 - drawIndex * 1.6;
       if (c.rank === 2 && drawIndex < 12) score += 12 - drawIndex * 0.6;
@@ -1297,7 +1737,6 @@
     return score;
   }
 
-  /* Construct a carefully arranged Very Easy deal */
   function buildVeryEasyDeal() {
     const deck = shuffle(createDeck());
     const takeCard = (predicate) => {
@@ -1306,22 +1745,17 @@
       return deck.splice(idx, 1)[0];
     };
 
-    // Place 2-3 Aces on top tips, plus descending alternating matches ready to play immediately
     const tableau = [[], [], [], [], [], [], []];
     const desiredTips = [null, null, null, null, null, null, null];
 
     const suitsShuffled = shuffle(SUITS);
-    const sA = suitsShuffled[0]; // e.g. spades
-    const sB = suitsShuffled[1]; // pick opposite color for chain
+    const sA = suitsShuffled[0];
     const oppSuits = SUITS.filter(s => SUIT_COLOR[s] !== SUIT_COLOR[sA]);
     const sameSuits = SUITS.filter(s => SUIT_COLOR[s] === SUIT_COLOR[sA]);
     const opp1 = oppSuits[Math.floor(Math.random() * oppSuits.length)];
     const opp2 = oppSuits.find(s => s !== opp1);
     const same2 = sameSuits.find(s => s !== sA);
 
-    // Build immediately playable tips across the 7 columns:
-    // Ace(sA), Ace(opp1), 2(sA), 6(opp1), 5(sA), 4(opp2), 3(same2)
-    // Player can immediately send 2 Aces + 2 to foundation AND stack 3->4->5->6!
     desiredTips[6] = takeCard(c => c.suit === sA && c.rank === 1);
     desiredTips[5] = takeCard(c => c.suit === opp1 && c.rank === 1);
     desiredTips[4] = takeCard(c => c.suit === sA && c.rank === 2);
@@ -1330,27 +1764,22 @@
     desiredTips[1] = takeCard(c => c.suit === opp2 && c.rank === 4);
     desiredTips[0] = takeCard(c => c.suit === same2 && c.rank === 3);
 
-    // Pull remaining 2 Aces and put them near the very top of stock (drawn first)
     const extraAces = [
       takeCard(c => c.rank === 1),
       takeCard(c => c.rank === 1)
     ].filter(Boolean);
 
-    // Pull a couple of helpful 2s and a King for the front of stock
     const earlyHelpers = [
       takeCard(c => c.suit === opp1 && c.rank === 2),
       takeCard(c => c.rank === 2),
       takeCard(c => c.rank === 13)
     ].filter(Boolean);
 
-    // Sort remaining deck gently so higher cards sit deeper in tableau columns
-    // (lower ranks more accessible near the top of face-down stacks & stock)
     const remaining = shuffle(deck);
     const highCards = remaining.filter(c => c.rank >= 8);
     const lowCards = remaining.filter(c => c.rank < 8);
-    const ordered = [...highCards, ...lowCards]; // high first -> deeper in cols
+    const ordered = [...highCards, ...lowCards];
 
-    // Fill face-down cards of each column (column 0 has 6 fd, ..., column 6 has 0 fd)
     let cur = 0;
     for (let col = 0; col < 7; col++) {
       const fdCount = COLUMN_SIZES[col] - 1;
@@ -1361,7 +1790,6 @@
       tableau[col].push(Object.assign({}, desiredTips[col], { faceUp: true }));
     }
 
-    // Put leftover cards in stock, with earlyHelpers & extraAces at the END (top of stock)
     const restStock = shuffle(ordered.slice(cur)).map(c => Object.assign({}, c, { faceUp: false }));
     const topOfStock = [...earlyHelpers, ...extraAces].map(c => Object.assign({}, c, { faceUp: false }));
     const stock = [...restStock, ...topOfStock];
@@ -1396,12 +1824,15 @@
      Game Lifecycle
      ========================================================= */
   function startNewGame(playAudio = true) {
+    clearDealAnimations();
+    recordGameAbandonIfStarted();
     stopVictoryAnimation();
     autoCompleting = false;
     selection = null;
     dragCtx = null;
     history = [];
     lastFlippedCardId = null;
+    currentGameCounted = false;
 
     state.difficulty = elDifficulty.value;
     const { tableau, stock } = generateDeal(state.difficulty);
@@ -1427,6 +1858,7 @@
   function ensureTimerStarted() {
     if (state.started || state.won) return;
     state.started = true;
+    recordGameStarted();
     timerId = setInterval(() => {
       if (state.won) return;
       state.elapsed++;
@@ -1442,6 +1874,7 @@
   }
 
   function formatTime(sec) {
+    if (sec === null || sec === undefined || !Number.isFinite(sec)) return '—';
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
@@ -1464,6 +1897,7 @@
 
   function undo() {
     if (history.length === 0 || autoCompleting) return;
+    clearDealAnimations();
     if (state.won) {
       stopVictoryAnimation();
       elVictoryOverlay.classList.remove('active');
@@ -1549,10 +1983,10 @@
     return false;
   }
 
-  /* Execute a validated move */
   function executeMove(src, dest) {
     if (!canMove(src, dest)) return false;
 
+    clearDealAnimations();
     ensureTimerStarted();
     pushHistory();
     lastFlippedCardId = null;
@@ -1591,9 +2025,9 @@
     return true;
   }
 
-  /* Draw from stock or recycle waste */
   function drawFromStock() {
     if (autoCompleting || state.won) return;
+    clearDealAnimations();
     selection = null;
 
     if (state.stock.length === 0) {
@@ -1614,15 +2048,19 @@
     ensureTimerStarted();
     pushHistory();
     const count = Math.min(state.drawMode, state.stock.length);
+    const dealtCards = [];
     for (let i = 0; i < count; i++) {
       const c = state.stock.pop();
       c.faceUp = true;
-      lastFlippedCardId = c.id;
       state.waste.push(c);
+      dealtCards.push(c);
+      pendingFlyCardIds.add(c.id);
     }
+
     state.moves++;
-    sfx.playFlip(count > 1 ? 1.12 : 1.0);
+    sfx.playFlip(1.0);
     render();
+    animateDealtCards(dealtCards);
     checkWinAndAutoComplete();
   }
 
@@ -1653,8 +2091,9 @@
       autoCompleting = false;
       elAutoBtn.hidden = true;
       stopTimer();
+      const isBest = recordGameWin();
       sfx.playVictory();
-      showVictory();
+      showVictory(isBest);
       return;
     }
     elAutoBtn.hidden = !checkAutoCompleteAvailable();
@@ -1715,25 +2154,21 @@
     const face = document.createElement('div');
     face.className = 'card-face';
 
-    // Top-left corner index
     const cTop = document.createElement('div');
     cTop.className = 'corner corner-top';
     cTop.innerHTML = `<span class="corner-rank">${rankStr}</span><span class="corner-suit">${suitStr}</span>`;
     face.appendChild(cTop);
 
-    // Subtle top-right suit indicator so tightly overlapped tableau cards stay super readable
     const cTopRight = document.createElement('div');
     cTopRight.className = 'corner-top-inline';
     cTopRight.textContent = suitStr;
     face.appendChild(cTopRight);
 
-    // Bottom-right corner index
     const cBot = document.createElement('div');
     cBot.className = 'corner corner-bottom';
     cBot.innerHTML = `<span class="corner-rank">${rankStr}</span><span class="corner-suit">${suitStr}</span>`;
     face.appendChild(cBot);
 
-    // Center artwork
     const center = document.createElement('div');
     center.className = 'card-center';
 
@@ -1782,7 +2217,6 @@
     elUndoBtn.disabled = history.length === 0;
     elDrawToggle.textContent = `Draw ${state.drawMode}`;
 
-    // Stock pile (stacked slightly for tactile thickness)
     clearCardsFromPile(elStock);
     if (state.stock.length > 0) {
       const visibleDepth = Math.min(3, state.stock.length);
@@ -1796,7 +2230,6 @@
       }
     }
 
-    // Waste pile (show up to 3 fanned cards in Draw 3 mode, or top card in Draw 1)
     clearCardsFromPile(elWaste);
     if (state.waste.length > 0) {
       const showCount = state.drawMode === 3 ? Math.min(3, state.waste.length) : 1;
@@ -1808,6 +2241,9 @@
         const fanOffset = (i - start) * layout.wasteFan;
         cEl.style.transform = `translate3d(${fanOffset}px, 0, 0)`;
         cEl.style.zIndex = i - start + 1;
+        if (pendingFlyCardIds.has(c.id)) {
+          cEl.classList.add('flying-pending');
+        }
         if (!isTop) {
           cEl.style.cursor = 'default';
           cEl.dataset.unplayable = '1';
@@ -1818,7 +2254,6 @@
       }
     }
 
-    // Foundations
     for (let f = 0; f < 4; f++) {
       const pileEl = elFoundations[f];
       clearCardsFromPile(pileEl);
@@ -1836,7 +2271,6 @@
       }
     }
 
-    // Tableau (Column 0 leftmost = 7 cards ... Column 6 rightmost = 1 card)
     for (let col = 0; col < 7; col++) {
       const pileEl = elTableau[col];
       clearCardsFromPile(pileEl);
@@ -1853,7 +2287,6 @@
         pileEl.appendChild(cEl);
         y += c.faceUp ? layout.fuStep : layout.fdStep;
       }
-      // Adjust column min-height so empty/tall drop zones behave nicely
       const totalH = cards.length === 0 ? layout.cardH : (y - (cards[cards.length - 1].faceUp ? layout.fuStep : layout.fdStep) + layout.cardH);
       pileEl.style.height = `${Math.max(layout.cardH, totalH)}px`;
     }
@@ -1861,43 +2294,151 @@
     lastFlippedCardId = null;
   }
 
+  function renderStatsModal() {
+    elStPlayed.textContent = String(stats.played);
+    elStWins.textContent = String(stats.wins);
+    const rate = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
+    elStRate.textContent = `${rate}%`;
+    elStStreak.textContent = String(stats.bestStreak);
+
+    elStDiffBody.innerHTML = '';
+    for (const k of DIFF_KEYS) {
+      const d = stats.byDiff[k];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${DIFF_LABELS[k]}</td>
+        <td>${d.wins}</td>
+        <td>${d.bestTime === null ? '—' : formatTime(d.bestTime)}</td>
+        <td>${d.bestMoves === null ? '—' : d.bestMoves}</td>
+      `;
+      elStDiffBody.appendChild(tr);
+    }
+
+    if (stats.recentWins.length === 0) {
+      elStRecentWrap.innerHTML = `<div class="stats-empty">No wins recorded yet. Finish a game to save your score!</div>`;
+    } else {
+      const rows = stats.recentWins.slice(0, 8).map(w => `
+        <tr>
+          <td>${w.date || '—'}</td>
+          <td>${DIFF_LABELS[w.difficulty] || w.difficulty || '—'}</td>
+          <td>D${w.drawMode || 1}</td>
+          <td>${w.moves}</td>
+          <td>${formatTime(w.time)}</td>
+        </tr>
+      `).join('');
+      elStRecentWrap.innerHTML = `
+        <table class="stats-table" aria-label="Recent wins">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Level</th>
+              <th>Mode</th>
+              <th>Moves</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+  }
+
   /* =========================================================
-     Pointer Interactions: Drag & Drop + Click-to-Move + Double-Click
+     Pointer Interactions: iPad/Touch-Friendly Drag & Drop + Click + Double-Click
      ========================================================= */
   function clearDropHighlights() {
     document.querySelectorAll('.pile.drop-valid').forEach(el => el.classList.remove('drop-valid'));
   }
 
-  function findDropTarget(clientX, clientY, src, cards) {
-    // Check foundations first (for single cards)
+  function getRectOverlapArea(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+    const ox = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
+    const oy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+    return ox * oy;
+  }
+
+  function findDropTarget(cardLeft, cardTop, pointerX, pointerY, src, cards) {
+    const cardRight = cardLeft + layout.cardW;
+    const cardBottom = cardTop + layout.cardH;
+    const centerX = cardLeft + layout.cardW * 0.5;
+    const centerY = cardTop + layout.cardH * 0.35;
+
+    // 1) Foundations (Ace piles) — generous hit-testing with card overlap + pointer checks
     if (cards.length === 1) {
+      const card = cards[0];
+      const padX = Math.max(22, layout.colGap * 1.5);
+      const padTop = 44;
+      const padBottom = 26;
+
+      let bestFoundation = null;
+      let bestScore = 0;
+
       for (let f = 0; f < 4; f++) {
         if (!canMove(src, { pile: 'foundation', index: f })) continue;
         const rect = elFoundations[f].getBoundingClientRect();
-        const pad = 12;
-        if (clientX >= rect.left - pad && clientX <= rect.right + pad &&
-            clientY >= rect.top - pad && clientY <= rect.bottom + pad) {
-          return { pile: 'foundation', index: f, el: elFoundations[f] };
+        const fx1 = rect.left - padX;
+        const fy1 = rect.top - padTop;
+        const fx2 = rect.right + padX;
+        const fy2 = rect.bottom + padBottom;
+
+        const pointerInside = (pointerX >= fx1 && pointerX <= fx2 && pointerY >= fy1 && pointerY <= fy2);
+        const overlap = getRectOverlapArea(cardLeft, cardTop, cardRight, cardBottom, fx1, fy1, fx2, fy2);
+
+        if (pointerInside || overlap > (layout.cardW * layout.cardH * 0.14)) {
+          const score = overlap + (pointerInside ? layout.cardW * layout.cardH : 0);
+          if (score > bestScore) {
+            bestScore = score;
+            bestFoundation = { pile: 'foundation', index: f, el: elFoundations[f] };
+          }
         }
       }
+
+      // Magnetic assist: snap into matching suit foundation when dropped high in the foundation band
+      if (!bestFoundation) {
+        const fIdx = findFoundationIndexForCard(card);
+        if (fIdx !== -1 && !(src.pile === 'foundation' && src.index === fIdx)) {
+          const firstRect = elFoundations[0].getBoundingClientRect();
+          const lastRect = elFoundations[3].getBoundingClientRect();
+          const bandLeft = firstRect.left - padX;
+          const bandRight = lastRect.right + padX;
+          const bandTop = firstRect.top - padTop;
+          const bandBottom = firstRect.bottom + 14;
+          const pointerInBand = (pointerX >= bandLeft && pointerX <= bandRight && pointerY >= bandTop && pointerY <= bandBottom);
+          const cardInBand = (centerX >= bandLeft && centerX <= bandRight && cardTop >= bandTop - 20 && cardTop <= bandBottom);
+          if (pointerInBand || cardInBand) {
+            bestFoundation = { pile: 'foundation', index: fIdx, el: elFoundations[fIdx] };
+          }
+        }
+      }
+
+      if (bestFoundation) return bestFoundation;
     }
 
-    // Check tableau columns (overlap by distance to column center within generous bounds)
+    // 2) Tableau columns — generous overlap + proximity matching
     let best = null;
-    let bestDist = Infinity;
+    let bestScore = -Infinity;
     for (let col = 0; col < 7; col++) {
       if (src.pile === 'tableau' && src.index === col) continue;
       if (!canMove(src, { pile: 'tableau', index: col })) continue;
       const rect = elTableau[col].getBoundingClientRect();
-      const padX = Math.max(10, layout.colGap * 0.75);
-      const padTop = 16;
-      const bottomEdge = Math.max(rect.bottom, rect.top + layout.cardH) + 56;
-      if (clientX >= rect.left - padX && clientX <= rect.right + padX &&
-          clientY >= rect.top - padTop && clientY <= bottomEdge) {
+      const padX = Math.max(14, layout.colGap * 1.1);
+      const padTop = 22;
+      const bottomEdge = Math.max(rect.bottom, rect.top + layout.cardH) + 64;
+
+      const pointerInside = (pointerX >= rect.left - padX && pointerX <= rect.right + padX &&
+                             pointerY >= rect.top - padTop && pointerY <= bottomEdge);
+      const overlap = getRectOverlapArea(
+        cardLeft, cardTop, cardRight, cardBottom,
+        rect.left - padX, rect.top - padTop, rect.right + padX, bottomEdge
+      );
+      const centerInside = (centerX >= rect.left - padX && centerX <= rect.right + padX &&
+                            centerY >= rect.top - padTop && centerY <= bottomEdge);
+
+      if (pointerInside || centerInside || overlap > layout.cardW * layout.cardH * 0.16) {
         const cx = (rect.left + rect.right) / 2;
-        const dist = Math.abs(clientX - cx);
-        if (dist < bestDist) {
-          bestDist = dist;
+        const dist = Math.abs(pointerX - cx);
+        const score = overlap + (pointerInside ? 8000 : 0) - dist * 12;
+        if (score > bestScore) {
+          bestScore = score;
           best = { pile: 'tableau', index: col, el: elTableau[col] };
         }
       }
@@ -1908,8 +2449,8 @@
   function onBoardPointerDown(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (autoCompleting || state.won) return;
+    if (dragCtx && e.pointerId !== dragCtx.pointerId) return;
 
-    // Stock pile click
     const stockTarget = e.target.closest('#stock');
     if (stockTarget) {
       e.preventDefault();
@@ -1919,11 +2460,11 @@
 
     const cardEl = e.target.closest('.card');
     if (!cardEl) {
-      // Clicked on an empty pile slot while having a selection?
       const pileEl = e.target.closest('.pile');
       if (pileEl && selection) {
         const dest = { pile: pileEl.dataset.pile, index: Number(pileEl.dataset.index || 0) };
         if (dest.pile === 'tableau' || dest.pile === 'foundation') {
+          e.preventDefault();
           if (executeMove(selection, dest)) return;
         }
       }
@@ -1941,7 +2482,6 @@
     const cardIndex = Number(cardEl.dataset.cardIndex);
     const cardId = Number(cardEl.dataset.cardId);
 
-    // If clicking a face-down card (not stock), clear selection
     if (cardEl.classList.contains('face-down')) {
       if (selection) {
         selection = null;
@@ -1950,13 +2490,16 @@
       return;
     }
 
+    // Prevent iOS/iPadOS Safari from turning this touch into scrolling or callout menu
+    e.preventDefault();
+
     const clickedSrc = { pile, index, cardIndex };
     const cards = getMovableCards(clickedSrc);
 
-    // Record pointer start for drag vs click detection
     const rect = cardEl.getBoundingClientRect();
     dragCtx = {
       pointerId: e.pointerId,
+      pointerType: e.pointerType || 'mouse',
       startX: e.clientX,
       startY: e.clientY,
       offsetX: e.clientX - rect.left,
@@ -1970,17 +2513,23 @@
       lastTarget: null
     };
 
+    try {
+      if (cardEl.setPointerCapture) {
+        cardEl.setPointerCapture(e.pointerId);
+      }
+    } catch { /* ignore if unsupported */ }
+
     window.addEventListener('pointermove', onPointerMove, { passive: false });
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('pointerup', onPointerUp, { passive: false });
+    window.addEventListener('pointercancel', onPointerCancel, { passive: false });
   }
 
   function startDraggingVisuals(ctx) {
+    clearDealAnimations();
     ctx.dragging = true;
     selection = null;
     document.querySelectorAll('.card.selected').forEach(el => el.classList.remove('selected'));
 
-    // Collect source DOM elements to hide while floating in drag layer
     elDragLayer.innerHTML = '';
     ctx.sourceEls = [];
     if (ctx.src.pile === 'tableau') {
@@ -2007,22 +2556,21 @@
     if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
     if (dragCtx.cards.length === 0) return;
 
+    e.preventDefault();
+
     const dx = e.clientX - dragCtx.startX;
     const dy = e.clientY - dragCtx.startY;
+    const threshold = dragCtx.pointerType === 'touch' ? 4 : 5;
     if (!dragCtx.dragging) {
-      if (Math.hypot(dx, dy) < 5) return;
+      if (Math.hypot(dx, dy) < threshold) return;
       startDraggingVisuals(dragCtx);
     }
 
-    e.preventDefault();
     const x = e.clientX - dragCtx.offsetX;
     const y = e.clientY - dragCtx.offsetY;
     elDragLayer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
-    // Highlight best valid drop target
-    const cardCenterX = x + layout.cardW * 0.5;
-    const cardCenterY = y + layout.cardH * 0.35;
-    const target = findDropTarget(cardCenterX, cardCenterY, dragCtx.src, dragCtx.cards);
+    const target = findDropTarget(x, y, e.clientX, e.clientY, dragCtx.src, dragCtx.cards);
     clearDropHighlights();
     if (target) {
       target.el.classList.add('drop-valid');
@@ -2033,7 +2581,24 @@
   function cleanupDragListeners() {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('pointercancel', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+  }
+
+  function onPointerCancel(e) {
+    if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+    const ctx = dragCtx;
+    dragCtx = null;
+    cleanupDragListeners();
+    clearDropHighlights();
+    try {
+      if (ctx.cardEl && ctx.cardEl.releasePointerCapture) {
+        ctx.cardEl.releasePointerCapture(e.pointerId);
+      }
+    } catch { /* ignore */ }
+    if (ctx.dragging) {
+      elDragLayer.innerHTML = '';
+      ctx.sourceEls.forEach(el => el.classList.remove('dragging-source'));
+    }
   }
 
   function onPointerUp(e) {
@@ -2042,20 +2607,27 @@
     dragCtx = null;
     cleanupDragListeners();
     clearDropHighlights();
+    try {
+      if (ctx.cardEl && ctx.cardEl.releasePointerCapture) {
+        ctx.cardEl.releasePointerCapture(e.pointerId);
+      }
+    } catch { /* ignore */ }
 
     if (ctx.dragging) {
       elDragLayer.innerHTML = '';
-      if (ctx.lastTarget && executeMove(ctx.src, ctx.lastTarget)) {
+      const finalX = e.clientX - ctx.offsetX;
+      const finalY = e.clientY - ctx.offsetY;
+      const target = findDropTarget(finalX, finalY, e.clientX, e.clientY, ctx.src, ctx.cards) || ctx.lastTarget;
+      if (target && executeMove(ctx.src, target)) {
         return;
       }
-      // Invalid drop -> restore source cards smoothly
       ctx.sourceEls.forEach(el => el.classList.remove('dragging-source'));
       return;
     }
 
-    // It was a tap/click (no drag)
     const now = performance.now();
-    const isDoubleClick = (lastClickInfo.cardId === ctx.cardId && now - lastClickInfo.time < 340);
+    const doubleTapWindow = ctx.pointerType === 'touch' ? 380 : 340;
+    const isDoubleClick = (lastClickInfo.cardId === ctx.cardId && now - lastClickInfo.time < doubleTapWindow);
     lastClickInfo = { cardId: ctx.cardId, time: now };
 
     if (isDoubleClick) {
@@ -2063,7 +2635,6 @@
       if (tryAutoSendToFoundation(ctx.src)) {
         return;
       }
-      // Gentle shake feedback if double-clicked card cannot go to foundation
       sfx.playInvalid();
       ctx.cardEl.classList.remove('shake');
       void ctx.cardEl.offsetWidth;
@@ -2071,7 +2642,6 @@
       return;
     }
 
-    // Click-to-move: if something is already selected, try moving it onto clicked pile
     if (selection) {
       if (selection.pile === ctx.src.pile &&
           selection.index === ctx.src.index &&
@@ -2086,7 +2656,6 @@
       }
     }
 
-    // Otherwise select the clicked card/run if movable
     if (ctx.cards.length > 0) {
       selection = ctx.src;
       render();
@@ -2099,10 +2668,11 @@
   /* =========================================================
      Victory Cascading Cards Canvas Animation
      ========================================================= */
-  function showVictory() {
+  function showVictory(isBest) {
     elVicMoves.textContent = String(state.moves);
     elVicTime.textContent = formatTime(state.elapsed);
     elVicDiff.textContent = DIFF_LABELS[state.difficulty] || 'Medium';
+    elVicBadge.hidden = !isBest;
     elVictoryOverlay.classList.add('active');
     startVictoryCascade();
   }
@@ -2132,7 +2702,6 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // Prepare foundation card launch queue (Kings down to Aces alternating suits)
     const queue = [];
     for (let rank = 13; rank >= 1; rank--) {
       for (let f = 0; f < 4; f++) {
@@ -2235,6 +2804,7 @@
   });
 
   elDrawToggle.addEventListener('click', () => {
+    clearDealAnimations();
     state.drawMode = state.drawMode === 1 ? 3 : 1;
     elDrawToggle.textContent = `Draw ${state.drawMode}`;
     sfx.playFlip(1.1);
@@ -2278,6 +2848,63 @@
     }
   });
 
+  function openStats() {
+    renderStatsModal();
+    elStatsOverlay.classList.add('active');
+  }
+
+  elStatsBtn.addEventListener('click', openStats);
+  elVicStats.addEventListener('click', () => {
+    elVictoryOverlay.classList.remove('active');
+    stopVictoryAnimation();
+    openStats();
+  });
+  elStClose.addEventListener('click', () => elStatsOverlay.classList.remove('active'));
+  elStatsOverlay.addEventListener('click', (e) => {
+    if (e.target === elStatsOverlay) elStatsOverlay.classList.remove('active');
+  });
+
+  elStExport.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'klondike-solitaire-scores.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  elStImport.addEventListener('click', () => {
+    elStImportFile.value = '';
+    elStImportFile.click();
+  });
+
+  elStImportFile.addEventListener('change', () => {
+    const file = elStImportFile.files && elStImportFile.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        stats = normalizeStats(parsed);
+        saveStats();
+        renderStatsModal();
+      } catch {
+        alert('Could not read that JSON file. Please pick a valid Klondike scores export.');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  elStReset.addEventListener('click', () => {
+    if (!confirm('Reset all saved Klondike Solitaire scores and streaks?')) return;
+    stats = createEmptyStats();
+    saveStats();
+    renderStatsModal();
+  });
+
   elVicClose.addEventListener('click', () => {
     elVictoryOverlay.classList.remove('active');
     stopVictoryAnimation();
@@ -2289,13 +2916,18 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       undo();
-    } else if (e.key === 'Escape' && selection) {
-      selection = null;
-      render();
+    } else if (e.key === 'Escape') {
+      if (elStatsOverlay.classList.contains('active')) {
+        elStatsOverlay.classList.remove('active');
+      } else if (selection) {
+        selection = null;
+        render();
+      }
     }
   });
 
   window.addEventListener('resize', () => {
+    clearDealAnimations();
     updateLayoutMetrics();
     render();
   });
